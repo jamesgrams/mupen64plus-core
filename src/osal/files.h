@@ -8,7 +8,7 @@
  *   the Free Software Foundation; either version 2 of the License, or     *
  *   (at your option) any later version.                                   *
  *                                                                         *
- *   This program is distributed in the hope that it will be useful,       * 
+ *   This program is distributed in the hope that it will be useful,       *
  *   but WITHOUT ANY WARRANTY; without even the implied warranty of        *
  *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the         *
  *   GNU General Public License for more details.                          *
@@ -18,7 +18,7 @@
  *   Free Software Foundation, Inc.,                                       *
  *   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.          *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-                       
+
 /* This file contains the declarations for OS-dependent file handling
  * functions
  */
@@ -26,19 +26,26 @@
 #if !defined (OSAL_FILES_H)
 #define OSAL_FILES_H
 
+#include <zlib.h>
+
 /* some file-related preprocessor definitions */
-#if defined(WIN32) && !defined(__MINGW32__)
+#if defined(WIN32)
   #include <io.h> // For _unlink()
 
   #define unlink _unlink
 
   #define OSAL_DIR_SEPARATORS           "\\/"
-  #define PATH_MAX _MAX_PATH
+  #define WIDE_OSAL_DIR_SEPARATORS     L"\\/"
+
+  #ifndef PATH_MAX
+    #define PATH_MAX _MAX_PATH
+  #endif
 #else  /* Not WIN32 */
   #include <limits.h>  // for PATH_MAX
   #include <unistd.h>  // for unlink()
 
   #define OSAL_DIR_SEPARATORS           "/"
+  #define WIDE_OSAL_DIR_SEPARATORS     L"/"
 
   /* PATH_MAX only may be defined by limits.h */
   #ifndef PATH_MAX
@@ -56,6 +63,9 @@ extern const char * osal_get_shared_filepath(const char *filename, const char *f
 extern const char * osal_get_user_configpath(void);
 extern const char * osal_get_user_datapath(void);
 extern const char * osal_get_user_cachepath(void);
+
+extern FILE * osal_file_open (const char *filename, const char *mode);
+extern gzFile osal_gzopen(const char *filename, const char *mode);
 
 #endif /* OSAL_FILES_H */
 
