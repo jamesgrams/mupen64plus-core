@@ -196,10 +196,27 @@ static char *get_battery_path(const char *extension)
 
     char *legacy = formatstr("%s%s.%s", directory, ROM_SETTINGS.goodname, extension);
     const char *prefer_legacy = getenv("M64P_LEGACY_BATTERY_NAMES");
-    if ((get_file_size(legacy, &size) == file_ok && size > 0) ||
-        (prefer_legacy != NULL && strcmp(prefer_legacy, "1") == 0 &&
-         !(get_file_size(current, &size) == file_ok && size > 0)))
+    if (get_file_size(legacy, &size) == file_ok && size > 0)
     {
+        free(current);
+        return legacy;
+    }
+    if (prefer_legacy != NULL && strcmp(prefer_legacy, "1") == 0 &&
+        !(get_file_size(current, &size) == file_ok && size > 0))
+    {
+        /* A cartridge absent from an older ROM database used its header name. */
+        const char *header = ROM_PARAMS.headername;
+        if (header[0] && strpbrk(header, "/\\") == NULL)
+        {
+            char *unknown = formatstr("%s%s (unknown rom).%s", directory, header, extension);
+            if (get_file_size(unknown, &size) == file_ok && size > 0)
+            {
+                free(legacy);
+                free(current);
+                return unknown;
+            }
+            free(unknown);
+        }
         free(current);
         return legacy;
     }
