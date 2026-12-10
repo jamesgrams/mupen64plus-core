@@ -184,73 +184,33 @@ static char *get_save_filename(void)
     return filename;
 }
 
-static char *get_mempaks_path(void)
+/* Existing saves always take priority. GuyStation also needs newly created slots
+ * to be readable after switching back to the installed emulator. */
+static char *get_battery_path(const char *extension)
 {
-    char *path;
     size_t size = 0;
+    const char *directory = get_savesrampath();
+    char *current = formatstr("%s%s.%s", directory, get_save_filename(), extension);
+    if (!ROM_SETTINGS.goodname[0] || strpbrk(ROM_SETTINGS.goodname, "/\\") != NULL)
+        return current;
 
-    /* check if old file path exists, if it does then use that */
-    path = formatstr("%s%s.mpk", get_savesrampath(), ROM_SETTINGS.goodname);
-    if (get_file_size(path, &size) == file_ok && size > 0)
+    char *legacy = formatstr("%s%s.%s", directory, ROM_SETTINGS.goodname, extension);
+    const char *prefer_legacy = getenv("M64P_LEGACY_BATTERY_NAMES");
+    if ((get_file_size(legacy, &size) == file_ok && size > 0) ||
+        (prefer_legacy != NULL && strcmp(prefer_legacy, "1") == 0 &&
+         !(get_file_size(current, &size) == file_ok && size > 0)))
     {
-        return path;
+        free(current);
+        return legacy;
     }
-    free(path);
-
-    /* else use new path */
-    return formatstr("%s%s.mpk", get_savesrampath(), get_save_filename());
+    free(legacy);
+    return current;
 }
 
-static char *get_eeprom_path(void)
-{
-    char *path;
-    size_t size = 0;
-
-    /* check if old file path exists, if it does then use that */
-    path = formatstr("%s%s.eep", get_savesrampath(), ROM_SETTINGS.goodname);
-    if (get_file_size(path, &size) == file_ok && size > 0)
-    {
-        return path;
-    }
-    free(path);
-
-    /* else use new path */
-    return formatstr("%s%s.eep", get_savesrampath(), get_save_filename());
-}
-
-static char *get_sram_path(void)
-{
-    char *path;
-    size_t size = 0;
-
-    /* check if old file path exists, if it does then use that */
-    path = formatstr("%s%s.sra", get_savesrampath(), ROM_SETTINGS.goodname);
-    if (get_file_size(path, &size) == file_ok && size > 0)
-    {
-        return path;
-    }
-    free(path);
-
-    /* else use new path */
-    return formatstr("%s%s.sra", get_savesrampath(), get_save_filename());
-}
-
-static char *get_flashram_path(void)
-{
-    char *path;
-    size_t size = 0;
-
-    /* check if old file path exists, if it does then use that */
-    path = formatstr("%s%s.fla", get_savesrampath(), ROM_SETTINGS.goodname);
-    if (get_file_size(path, &size) == file_ok && size > 0)
-    {
-        return path;
-    }
-    free(path);
-
-    /* else use new path */
-    return formatstr("%s%s.fla", get_savesrampath(), get_save_filename());
-}
+static char *get_mempaks_path(void) { return get_battery_path("mpk"); }
+static char *get_eeprom_path(void) { return get_battery_path("eep"); }
+static char *get_sram_path(void) { return get_battery_path("sra"); }
+static char *get_flashram_path(void) { return get_battery_path("fla"); }
 
 static char *get_gb_ram_path(const char* gbrom, unsigned int control_id)
 {
